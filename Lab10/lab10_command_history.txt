@@ -1,0 +1,50 @@
+mkdir -p "$HOME/archive" "$HOME/backup"
+# Attempt to archive all .log files from /var/log, removing pathnames from members
+cd /var/log
+echo "Creating archive at $HOME/archive/log.tar (verbose):"
+# Use transform to strip directories from member names
+tar -cvf "$HOME/archive/log.tar" --transform "s:.*/::" *.log 2>&1 || true
+
+echo "\nListing archive contents:"
+tar -tvf "$HOME/archive/log.tar" 2>&1 || true
+
+echo "\nExtracting archive into $HOME/backup:"
+mkdir -p "$HOME/backup"
+cd "$HOME/backup"
+tar -xvf "$HOME/archive/log.tar" 2>&1 || true
+
+echo "\nFiles in $HOME/backup:" 
+ls -1 "$HOME/backup" || true
+'
+ 1997  bash -lc '
+set -e
+# Create minute date script
+cat > "$HOME/date_min.sh" <<'EOF'
+#!/bin/bash
+# Append current date/time to ~/output.log every minute
+date >> "$HOME/output.log"
+EOF
+chmod +x "$HOME/date_min.sh"
+
+# Create weekly archive script (archives ~/backup)
+cat > "$HOME/archive_backup.sh" <<'EOF'
+#!/bin/bash
+# Create weekly backups of ~/backup into ~/weekly_backups
+mkdir -p "$HOME/weekly_backups"
+# Use gzip compressed tar with date in filename
+tar -czf "$HOME/weekly_backups/backup-$(date +%F).tar.gz" -C "$HOME" backup || true
+EOF
+chmod +x "$HOME/archive_backup.sh"
+
+# Install crontab entries (append to existing crontab)
+(crontab -l 2>/dev/null || true; 
+ echo "# Lab10 scheduled jobs"; 
+ echo "0 13 * * 5 date >> $HOME/friday_date.log 2>&1"; 
+ echo "* * * * * $HOME/date_min.sh"; 
+ echo "0 0 * * 1 $HOME/archive_backup.sh") | crontab -
+
+# Show installed crontab
+echo "\nInstalled crontab:" 
+crontab -l
+
+ 
